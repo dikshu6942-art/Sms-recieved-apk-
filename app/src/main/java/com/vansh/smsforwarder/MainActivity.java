@@ -1,7 +1,6 @@
 package com.vansh.smsforwarder;
 
 import android.Manifest;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -20,7 +19,6 @@ import java.net.URL;
 import java.net.URLEncoder;
 
 public class MainActivity extends AppCompatActivity {
-
     private static final int PERMISSION_CODE = 101;
     TextView statusText;
     Button btnPermission;
@@ -35,89 +33,65 @@ public class MainActivity extends AppCompatActivity {
         btnPermission = findViewById(R.id.btnPermission);
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
 
-        btnPermission.setOnClickListener(v -> requestPermissions());
-        checkPermissionsAndStart();
+        btnPermission.setOnClickListener(v -> {
+            ActivityCompat.requestPermissions(this, new String[]{
+                Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS
+            }, PERMISSION_CODE);
+        });
+        
+        checkStatus();
     }
 
-    private void requestPermissions() {
-        // Sirf SMS aur Location ki permission
-        String[] permissions = {
-            Manifest.permission.RECEIVE_SMS,
-            Manifest.permission.READ_SMS,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        };
-        ActivityCompat.requestPermissions(this, permissions, PERMISSION_CODE);
+    private void checkStatus() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) {
+            btnPermission.setVisibility(View.GONE);
+            String deviceKey = prefs.getString("device_key", null);
+            if (deviceKey == null) {
+                statusText.setText("Registering device...");
+                registerDevice();
+            } else {
+                statusText.setText("✅ Active\nKey: " + deviceKey);
+                statusText.setTextColor(0xFF00FF41);
+            }
+        }
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == PERMISSION_CODE) {
-            checkPermissionsAndStart();
-        }
-    }
-
-    private void checkPermissionsAndStart() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) {
-            
-            btnPermission.setVisibility(View.GONE);
-            
-            String deviceKey = prefs.getString("device_key", null);
-            if (deviceKey == null) {
-                statusText.setText("Registering device...\nPlease wait.");
-                registerDevice();
-            } else {
-                statusText.setText("✅ Thank You!\nForwarderX is now Active.");
-                statusText.setTextColor(0xFF00FF41);
-                startService(new Intent(this, BackgroundService.class));
-            }
-        } else {
-            statusText.setText("Welcome to ForwarderX!\nPlease grant all permissions to start.");
-            statusText.setTextColor(0xFFFFFFFF);
-            btnPermission.setVisibility(View.VISIBLE);
-        }
+        if (requestCode == PERMISSION_CODE) checkStatus();
     }
 
     private void registerDevice() {
         new Thread(() -> {
             try {
-                String deviceName = android.os.Build.MODEL;
-                // NAYA SERVER URL
-                URL url = new URL("https://4u2hm2qu11.apps.bot-hosting.cloud/api/register");
+                URL url = new URL("https://eefuygm6vx.apps.bot-hosting.cloud/api/register");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
 
-                String postData = "device_name=" + URLEncoder.encode(deviceName, "UTF-8");
+                String postData = "device_name=" + URLEncoder.encode(android.os.Build.MODEL, "UTF-8");
                 OutputStream os = conn.getOutputStream();
                 os.write(postData.getBytes());
-                os.flush();
                 os.close();
 
                 BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder response = new StringBuilder();
                 String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
+                while ((line = reader.readLine()) != null) response.append(line);
                 reader.close();
 
                 JSONObject json = new JSONObject(response.toString());
                 String key = json.getString("device_key");
-
                 prefs.edit().putString("device_key", key).apply();
 
                 runOnUiThread(() -> {
-                    statusText.setText("✅ Device Registered!\nKey: " + key + "\n\nForwarderX is Active.");
+                    statusText.setText("✅ Active\nKey: " + key);
                     statusText.setTextColor(0xFF00FF41);
-                    startService(new Intent(MainActivity.this, BackgroundService.class));
                 });
-
             } catch (Exception e) {
-                e.printStackTrace();
-                runOnUiThread(() -> statusText.setText("Registration failed!\nCheck internet and restart app."));
+                runOnUiThread(() -> statusText.setText("Registration failed!"));
             }
         }).start();
     }

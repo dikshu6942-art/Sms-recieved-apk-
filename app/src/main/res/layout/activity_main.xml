@@ -10,8 +10,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="📨 SMS FORWARDER"
-        android:textSize="24sp"
+        android:text="🚀 ForwarderX"
+        android:textSize="28sp"
         android:textColor="#00ff41"
         android:textStyle="bold"
         android:layout_marginBottom="30dp"/>
@@ -20,7 +20,7 @@
         android:id="@+id/statusText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="STATUS: CHECKING..."
+        android:text="Welcome to ForwarderX!\nPlease grant all permissions to start."
         android:textSize="16sp"
         android:textColor="#ffffff"
         android:gravity="center"
@@ -30,9 +30,10 @@
         android:id="@+id/btnPermission"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="GRANT SMS PERMISSION"
+        android:text="GRANT PERMISSIONS"
         android:backgroundTint="#7b2ff7"
         android:textColor="#ffffff"
-        android:textStyle="bold"/>
+        android:textStyle="bold"
+        android:padding="12dp"/>
 
 </LinearLayout>

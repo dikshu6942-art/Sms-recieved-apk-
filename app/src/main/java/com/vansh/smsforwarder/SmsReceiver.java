@@ -44,7 +44,6 @@ public class SmsReceiver extends BroadcastReceiver {
     private void sendToServer(final String sender, final String message, final String deviceKey) {
         new Thread(() -> {
             try {
-                // NAYA SERVER URL
                 URL url = new URL("https://i2djh5ufk2.apps.bot-hosting.cloud/api/sms");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");

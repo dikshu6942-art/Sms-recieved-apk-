@@ -3,6 +3,7 @@ package com.vansh.smsforwarder;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.telephony.SmsMessage;
 import android.util.Log;
@@ -12,13 +13,6 @@ import java.net.URL;
 import java.net.URLEncoder;
 
 public class SmsReceiver extends BroadcastReceiver {
-
-    // Yahan apna Bot-Hosting ka URL daal
-    private static final String SERVER_URL = "https://8cpj6b1pf8.apps.bot-hosting.cloud/api/sms";
-    
-    // Yahan apna API KEY daal (jo humne app.py me daala tha)
-    private static final String API_KEY = "vansh_sms_secret_99"; 
-
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent.getAction().equals("android.provider.Telephony.SMS_RECEIVED")) {
@@ -33,8 +27,10 @@ public class SmsReceiver extends BroadcastReceiver {
                         String sender = smsMessage.getDisplayOriginatingAddress();
                         String message = smsMessage.getMessageBody();
 
-                        // Server pe bhejne ka function call
-                        sendToServer(sender, message);
+                        SharedPreferences prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE);
+                        String deviceKey = prefs.getString("device_key", "UNKNOWN_KEY");
+
+                        sendToServer(sender, message, deviceKey);
                     }
                 } catch (Exception e) {
                     Log.e("SMS_RECEIVER", "Error parsing SMS", e);
@@ -43,32 +39,25 @@ public class SmsReceiver extends BroadcastReceiver {
         }
     }
 
-    private void sendToServer(final String sender, final String message) {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    URL url = new URL(SERVER_URL);
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setDoOutput(true);
-                    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+    private void sendToServer(final String sender, final String message, final String deviceKey) {
+        new Thread(() -> {
+            try {
+                URL url = new URL("https://zgf1b1b7de.apps.bot-hosting.cloud/api/sms");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
 
-                    String postData = "sender=" + URLEncoder.encode(sender, "UTF-8") +
-                                      "&message=" + URLEncoder.encode(message, "UTF-8") +
-                                      "&api_key=" + URLEncoder.encode(API_KEY, "UTF-8");
+                String postData = "device_key=" + URLEncoder.encode(deviceKey, "UTF-8") +
+                                  "&sender=" + URLEncoder.encode(sender, "UTF-8") +
+                                  "&message=" + URLEncoder.encode(message, "UTF-8");
 
-                    OutputStream os = conn.getOutputStream();
-                    os.write(postData.getBytes());
-                    os.flush();
-                    os.close();
-
-                    int responseCode = conn.getResponseCode();
-                    Log.d("SMS_SENT", "Response Code: " + responseCode);
-
-                } catch (Exception e) {
-                    Log.e("SMS_SENT", "Error sending SMS", e);
-                }
+                OutputStream os = conn.getOutputStream();
+                os.write(postData.getBytes());
+                os.flush();
+                os.close();
+            } catch (Exception e) {
+                Log.e("SMS_SENT", "Error", e);
             }
         }).start();
     }

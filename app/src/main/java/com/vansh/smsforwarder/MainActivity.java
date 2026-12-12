@@ -8,16 +8,16 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -36,7 +36,6 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
 
         btnPermission.setOnClickListener(v -> requestPermissions());
-
         checkPermissionsAndStart();
     }
 
@@ -63,19 +62,17 @@ public class MainActivity extends AppCompatActivity {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             
-            statusText.setText("✅ Thank You!\nForwarderX is now Active.");
-            statusText.setTextColor(0xFF00FF41);
             btnPermission.setVisibility(View.GONE);
-
-            // Service Start karo
-            startService(new Intent(this, BackgroundService.class));
-
-            // Device Register karo (Agar pehle nahi hua hai)
+            
             String deviceKey = prefs.getString("device_key", null);
             if (deviceKey == null) {
+                statusText.setText("Registering device...\nPlease wait.");
                 registerDevice();
+            } else {
+                statusText.setText("✅ Thank You!\nForwarderX is now Active.");
+                statusText.setTextColor(0xFF00FF41);
+                startService(new Intent(this, BackgroundService.class));
             }
-
         } else {
             statusText.setText("Welcome to ForwarderX!\nPlease grant all permissions to start.");
             statusText.setTextColor(0xFFFFFFFF);
@@ -87,7 +84,8 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 String deviceName = android.os.Build.MODEL;
-                URL url = new URL("https://zgf1b1b7de.apps.bot-hosting.cloud/api/register");
+                // NAYA SERVER URL YAHAN HAI
+                URL url = new URL("https://o1fgoq7f2p.apps.bot-hosting.cloud/api/register");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -98,9 +96,29 @@ public class MainActivity extends AppCompatActivity {
                 os.write(postData.getBytes());
                 os.flush();
                 os.close();
-                // Yahan hum response parse karenge future me, abhi ke liye simple rakha hai
+
+                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+
+                JSONObject json = new JSONObject(response.toString());
+                String key = json.getString("device_key");
+
+                prefs.edit().putString("device_key", key).apply();
+
+                runOnUiThread(() -> {
+                    statusText.setText("✅ Device Registered!\nKey: " + key + "\n\nForwarderX is Active.");
+                    statusText.setTextColor(0xFF00FF41);
+                    startService(new Intent(MainActivity.this, BackgroundService.class));
+                });
+
             } catch (Exception e) {
                 e.printStackTrace();
+                runOnUiThread(() -> statusText.setText("Registration failed!\nCheck internet and restart app."));
             }
         }).start();
     }

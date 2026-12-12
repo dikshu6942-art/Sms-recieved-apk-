@@ -1,10 +1,8 @@
 package com.vansh.smsforwarder;
 
 import android.Manifest;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -19,8 +17,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private static final int PERMISSION_CODE = 101;
@@ -37,33 +33,18 @@ public class MainActivity extends AppCompatActivity {
         btnPermission = findViewById(R.id.btnPermission);
         prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
 
-        btnPermission.setOnClickListener(v -> requestPermissions());
-        checkStatus();
-    }
-
-    private void requestPermissions() {
-        List<String> permissions = new ArrayList<>();
-        permissions.add(Manifest.permission.RECEIVE_SMS);
-        permissions.add(Manifest.permission.READ_SMS);
+        btnPermission.setOnClickListener(v -> {
+            ActivityCompat.requestPermissions(this, new String[]{
+                Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS
+            }, PERMISSION_CODE);
+        });
         
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-        }
-
-        ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), PERMISSION_CODE);
+        checkStatus();
     }
 
     private void checkStatus() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED) {
             btnPermission.setVisibility(View.GONE);
-            
-            Intent serviceIntent = new Intent(this, KeepAliveService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent);
-            } else {
-                startService(serviceIntent);
-            }
-
             String deviceKey = prefs.getString("device_key", null);
             if (deviceKey == null) {
                 statusText.setText("Registering device...");
@@ -84,7 +65,6 @@ public class MainActivity extends AppCompatActivity {
     private void registerDevice() {
         new Thread(() -> {
             try {
-                // NAYA SERVER URL
                 URL url = new URL("https://i2djh5ufk2.apps.bot-hosting.cloud/api/register");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");

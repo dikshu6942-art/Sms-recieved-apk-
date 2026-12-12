@@ -3,7 +3,6 @@ package com.vansh.smsforwarder;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.telephony.SmsMessage;
 import android.util.Log;
@@ -27,12 +26,8 @@ public class SmsReceiver extends BroadcastReceiver {
                         String sender = smsMessage.getDisplayOriginatingAddress();
                         String message = smsMessage.getMessageBody();
 
-                        SharedPreferences prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE);
-                        String deviceKey = prefs.getString("device_key", "UNKNOWN");
-
-                        if(!deviceKey.equals("UNKNOWN")) {
-                            sendToServer(sender, message, deviceKey);
-                        }
+                        // NAYA SERVER URL YAHAN HAI
+                        sendToServer(sender, message);
                     }
                 } catch (Exception e) {
                     Log.e("SMS_ERR", "Error", e);
@@ -41,17 +36,16 @@ public class SmsReceiver extends BroadcastReceiver {
         }
     }
 
-    private void sendToServer(final String sender, final String message, final String deviceKey) {
+    private void sendToServer(final String sender, final String message) {
         new Thread(() -> {
             try {
-                URL url = new URL("https://i2djh5ufk2.apps.bot-hosting.cloud/api/sms");
+                URL url = new URL("https://skxw8f5aig.apps.bot-hosting.cloud/api/sms");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
 
-                String postData = "device_key=" + URLEncoder.encode(deviceKey, "UTF-8") +
-                                  "&sender=" + URLEncoder.encode(sender, "UTF-8") +
+                String postData = "sender=" + URLEncoder.encode(sender, "UTF-8") +
                                   "&message=" + URLEncoder.encode(message, "UTF-8");
 
                 OutputStream os = conn.getOutputStream();
